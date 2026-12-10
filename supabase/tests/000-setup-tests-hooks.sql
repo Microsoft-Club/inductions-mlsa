@@ -10,7 +10,9 @@ create or replace function tests.reset_app() returns uuid
 language plpgsql as $$
 begin
   truncate public.inductions, public.profiles cascade;
-  return public.create_induction('Test Induction');
+  perform public.create_induction('Test Induction');
+  update public.inductions set is_active=true;
+  return public.active_induction_id();
 end $$;
 
 -- An account = auth user + profile row (mirrors createAccount() in _shared/accounts.ts).

@@ -131,7 +131,7 @@ The `adminmlsa` account is protected from other admins (`PROTECTED_USERNAMES`).
 ## 6. Data model
 
 Everything except `profiles` belongs to an **induction**. Exactly one induction is active at a time
-(partial unique index); a new one is made in SQL with `select public.create_induction('Fall 2027');`.
+(partial unique index); admins create and activate events separately in **Admin → Events**.
 
 | Table | Holds |
 | --- | --- |
@@ -216,7 +216,7 @@ Migrations are append-only. A later fix redefines a function with `create or rep
 | `import_candidates` | `20260929000300_google_form_sync.sql` |
 | `send_in` | `20260929000200_send_in_empty_panel_lines_up.sql` |
 | `end_interview` | `20260929000100_end_interview_own_panel.sql` |
-| `create_induction` | `20261001000100_brainees_team_fit.sql` |
+| `admin_create_event`, `admin_activate_event` | `20261210000100_dashboard_events.sql` |
 | `lane_json` | `20260927000300_candidate_photos.sql` |
 | `results_table` | `20260927000200_results_panels.sql` |
 | `evaluations_export` | `20260927000100_export_updated_at.sql` |

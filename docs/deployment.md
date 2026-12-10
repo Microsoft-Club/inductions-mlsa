@@ -38,6 +38,8 @@ with `npm install` done.
 
 ## 3. Push the database and the edge function
 
+For an existing installation, check event names before applying the dashboard-events migration. Each name must be unique after trimming spaces and ignoring case. Resolve any duplicates before upgrading.
+
 From the repository folder:
 
 ```bash
@@ -153,9 +155,9 @@ On the Pages URL:
 1. **Results:** check evaluations, set each decision, and export both CSV files.
 2. **Publish results.** Evaluations lock; `/selected` lists everyone marked Selected. Unpublish if
    something needs fixing.
-3. **Next year:** create a new induction in the SQL Editor with
-   `select public.create_induction('Fall 2027');` (it becomes the active one with placeholder
-   criteria), update `supabase/functions/_shared/formLayout.ts` to the new form, and deploy.
+3. In **Admin → Events**, enter the next induction’s name and interview length, then choose **Create inactive event**. This copies the active panels and scoring criteria.
+4. Finish waiting candidates and interviews. Review or export the outgoing results. Select **Activate** beside the new event, then choose **Yes** to switch or **No** to cancel.
+5. Copy the new **Projector link** from Admin and have staff choose their panels again. CSV imports and Google Form syncs now use the new event. If the form layout changed, update `supabase/functions/_shared/formLayout.ts` and deploy.
 
 Candidate photos stay in R2 until an admin presses **Delete all photos** on `/admin`. Do that once
 decisions are final and nobody needs to put faces to names any more.

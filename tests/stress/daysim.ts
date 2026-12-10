@@ -142,7 +142,7 @@ const digest = (b?: BoardSnapshot) => b && JSON.stringify({ panels: b.panels.map
 // ---------------------------------------------------------------- setup: a fresh induction, as tomorrow's checklist does
 const oldInduction = sql(`select id from public.inductions where is_active`);
 const oldSeats = sql(`select coalesce(string_agg(id || '=' || current_panel_id, ','), '') from public.profiles where current_panel_id is not null`);
-sql(`begin; select public.create_induction('Day sim ${RUN}'); update public.profiles set current_panel_id = null; commit;`);
+sql(`begin; select public.create_induction('Day sim ${RUN}'); update public.inductions set is_active=false where is_active; update public.inductions set is_active=true where name='Day sim ${RUN}'; update public.profiles set current_panel_id = null; commit;`);
 const inductionId = sql(`select id from public.inductions where is_active`);
 log(`fresh induction ${inductionId} (was ${oldInduction})`);
 let restored = false;

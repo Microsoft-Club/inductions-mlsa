@@ -15,7 +15,7 @@ export function settingsProblem(name: string, minutes: string): string | null {
   return null;
 }
 
-export function SettingsSection() {
+export function SettingsSection({ eventId }: { eventId?: string }) {
   const api = useApi();
   const toast = useToast();
   const [name, setName] = useState('');
@@ -24,15 +24,20 @@ export function SettingsSection() {
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
+    let current = true;
+    setLoaded(false);
     api.induction().then(
       (induction) => {
+        if (!current) return;
+        setProblem(null);
         setName(induction.name);
         setMinutes(String(induction.target_interview_minutes));
         setLoaded(true);
       },
-      (e) => setProblem(errorMessage(e)),
+      (e) => { if (current) setProblem(errorMessage(e)); },
     );
-  }, [api]);
+    return () => { current = false; };
+  }, [api, eventId]);
 
   return (
     <section aria-labelledby="settings-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -108,7 +113,7 @@ function SettingsForm({ name, minutes, disabled, problem, onName, onMinutes, onP
 }
 
 /** The projector's secret link: copy, open, or replace it (old links stop working). */
-export function ProjectorLinkSection() {
+export function ProjectorLinkSection({ eventId }: { eventId?: string }) {
   const api = useApi();
   const toast = useToast();
   const [link, setLink] = useState<string | null>(null);
@@ -117,6 +122,8 @@ export function ProjectorLinkSection() {
 
   useEffect(() => {
     let active = true;
+    setLink(null);
+    setError(null);
     api.getDisplayKey().then(
       (key) => active && setLink(linkFor(key)),
       (e) => active && setError(errorMessage(e)),
@@ -124,7 +131,7 @@ export function ProjectorLinkSection() {
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, eventId]);
 
   async function copy(text: string) {
     try {

@@ -73,7 +73,8 @@ export function ResultsPage() {
   useEffect(() => {
     document.title = 'Results · MLSA Induction';
     void load();
-  }, [load]);
+    return api.subscribeBoard()({ onEvent: load, onStatus: status => { if (status === "subscribed") void load(); } });
+  }, [api, load]);
 
   if (!rows || !induction) {
     return (

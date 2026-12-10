@@ -280,3 +280,11 @@ export interface PublishedResult {
   full_name: string;
   reg_number: string;
 }
+
+export interface Event {
+  id: string;
+  name: string;
+  created_at: string;
+  is_active: boolean;
+  results_published: boolean;
+}

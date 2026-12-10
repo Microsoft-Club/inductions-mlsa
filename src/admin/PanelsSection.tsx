@@ -1,18 +1,15 @@
-import { useMemo } from 'react';
 import { ActionButton } from '../components/ActionButton.tsx';
 import { ActionProvider } from '../components/ActionProvider.tsx';
 import { useApi } from '../lib/ApiProvider.tsx';
-import { STAFF_RESYNC_MS, useLiveSnapshot } from '../lib/useLiveSnapshot.ts';
+import type { LiveSnapshot } from '../lib/useLiveSnapshot.ts';
+import type { BoardSnapshot } from '../lib/types.ts';
 
 /**
  * Admins can add panels, delete any panel (including Panel 1 and Panel 2), and take someone out of a
  * panel when they forgot to leave it.
  */
-export function PanelsSection() {
+export function PanelsSection({ data: board, error, reload }: LiveSnapshot<BoardSnapshot>) {
   const api = useApi();
-  const subscribe = useMemo(() => api.subscribeBoard(), [api]);
-  const { data: board, error, reload } = useLiveSnapshot(api.boardSnapshot, subscribe, STAFF_RESYNC_MS);
-
   return (
     <section aria-labelledby="panels-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex items-center justify-between">

@@ -4,6 +4,7 @@ import { notAllowed } from './notAllowed.ts';
 import { broadcastSubscriber, type Subscribe } from './realtime.ts';
 import type {
   Account,
+  Event,
   BoardSnapshot,
   Candidate,
   CandidateRecord,
@@ -111,6 +112,9 @@ export interface Api {
   subscribeInterview(interviewId: string): Subscribe;
 
   // Admins
+  listEvents(): Promise<Event[]>;
+  createEvent(name: string, minutes: number): Promise<string>;
+  activateEvent(id: string): Promise<void>;
   listAccounts(): Promise<Account[]>;
   /** Create, reset a password, disable or enable, through the admin-users edge function. */
   manageAccount(command: AdminUsersCommand): Promise<void>;
@@ -308,6 +312,10 @@ export function createApi(
       }),
     subscribeInterview: (interviewId) => broadcastSubscriber(client, `interview:${interviewId}`, true),
 
+    listEvents: () => send<Event[]>(signal => client.from('inductions')
+      .select('id,name,is_active,created_at,results_published').order('created_at', { ascending: false }).abortSignal(signal)),
+    createEvent: (name, minutes) => rpc<string>('admin_create_event', { p_name: name, p_target_interview_minutes: minutes }),
+    activateEvent: id => rpc<void>('admin_activate_event', { p_event_id: id }),
     listAccounts: () =>
       send<Account[]>((signal) =>
         client

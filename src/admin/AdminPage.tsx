@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useApi } from '../lib/ApiProvider.tsx';
+import { STAFF_RESYNC_MS, useLiveSnapshot } from '../lib/useLiveSnapshot.ts';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider.tsx';
 import { buttonClasses } from '../components/ActionButton.tsx';
+import { EventsSection } from './EventsSection.tsx';
 import { AccountsSection } from './AccountsSection.tsx';
 import { PanelsSection } from './PanelsSection.tsx';
 import { PhotosSection } from './PhotosSection.tsx';
@@ -18,6 +21,10 @@ const LISTS: Array<[string, string]> = [
 /** /admin: accounts, panels, settings, the projector link and shortcuts to candidates and results. */
 export function AdminPage() {
   const { state } = useAuth();
+  const api = useApi();
+  const subscribe = useMemo(() => api.subscribeBoard(), [api]);
+  const board = useLiveSnapshot(api.boardSnapshot, subscribe, STAFF_RESYNC_MS);
+  const event = board.data?.induction;
 
   useEffect(() => {
     document.title = 'Admin · MLSA Induction';
@@ -43,11 +50,12 @@ export function AdminPage() {
           ))}
         </div>
       </section>
+      <EventsSection board={board.data} onActivated={board.reload} />
       <AccountsSection me={state.profile} />
-      <PanelsSection />
-      <SettingsSection />
+      <PanelsSection {...board} />
+      <SettingsSection eventId={event?.id} />
       <PhotosSection />
-      <ProjectorLinkSection />
+      <ProjectorLinkSection eventId={event?.id} />
     </main>
   );
 }

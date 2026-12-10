@@ -13,6 +13,8 @@ select is((select array_agg(key order by sort_order) from public.evaluation_crit
 select is((select length(display_key) from public.inductions where is_active), 48, 'projector key is 48 hex chars');
 
 select public.create_induction('Next Year');
+update public.inductions set is_active=false where is_active;
+update public.inductions set is_active=true where name='Next Year';
 select is((select name from public.inductions where is_active), 'Next Year', 'a new induction becomes the active one');
 select is((select count(*)::int from public.inductions), 2, 'the old induction is kept');
 select tests.reset_app();

@@ -156,6 +156,8 @@ select throws_ok($$ insert into public.form_warnings (induction_id, reason) valu
 -- Dismissing reaches only the active induction's warnings.
 select set_config('tests.old_warning', (select id::text from public.form_warnings where reason = 'Twice'), true);
 select public.create_induction('Next Induction');
+update public.inductions set is_active=false where is_active;
+update public.inductions set is_active=true where name='Next Induction';
 select tests.login_as('qm_one');
 select public.dismiss_form_warning(current_setting('tests.old_warning')::uuid);
 select tests.as_postgres();
