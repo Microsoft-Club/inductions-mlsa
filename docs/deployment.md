@@ -38,9 +38,9 @@ with `npm install` done.
 
 ## 3. Push the database and the edge function
 
-For an existing installation, check event names before applying the dashboard-events migration. Each name must be unique after trimming spaces and ignoring case. Resolve any duplicates before upgrading.
+For an existing installation, take a database backup and verify that it can be restored to a separate database before the upgrade. Rehearse the migrations against that copy, then compare the active event ID, panel assignments, candidate and interview counts, and published results. Check event names before applying the dashboard-events migration. Each name must be unique after trimming spaces and ignoring case. Resolve any duplicates before upgrading.
 
-Apply the archive and access migrations before publishing the updated frontend. The access migration assigns existing staff their current role in the active event only. If there is no active event, staff start with an empty event list. Club admins retain access to every event. Assign access to older events explicitly from **Admin → Events → Manage access**.
+Apply all event migrations before publishing the updated frontend. The access migration assigns existing staff their current role in the active event only. If there is no active event, staff start with an empty event list. Club admins retain access to every event. Assign access to older events explicitly from **Admin → Events → Manage access**. After publishing, confirm the same event is still active, existing staff can sign in, and the current queue and projector still show that event.
 
 From the repository folder:
 

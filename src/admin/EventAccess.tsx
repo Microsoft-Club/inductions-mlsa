@@ -14,15 +14,17 @@ export function EventAccess({ event, close }: { event: Event; close: () => void 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     let current = true;
+    setError('');
     Promise.all([api.listAccounts(), api.listAssignments(event.id)]).then(([people, assigned]) => {
       if (!current) return;
       setRoles(Object.fromEntries(assigned.map(row => [row.profile_id, row.role])));
       setAccounts(people.filter(person => person.role !== 'admin'));
     }, cause => { if (current) setError(errorMessage(cause)); });
     return () => { current = false; };
-  }, [api, event.id]);
+  }, [api, event.id, revision]);
   async function assign(account: Account, value: StaffRole | '') {
     setBusy(true);
     setError('');
@@ -48,7 +50,10 @@ export function EventAccess({ event, close }: { event: Event; close: () => void 
           className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-base focus-visible:outline-brand-600 sm:max-w-xs sm:text-sm"
           value={query} onChange={e => setQuery(e.target.value)} />
       )}
-      {error && <p role="alert" className="rounded-md bg-red-50 px-2.5 py-2 text-sm text-red-800">{error}</p>}
+      {error && <div role="alert" className="rounded-md bg-red-50 px-2.5 py-2 text-sm text-red-800">
+        {error}
+        {!accounts && <button type="button" className="ml-2 font-medium underline" onClick={() => setRevision(value => value + 1)}>Try again</button>}
+      </div>}
       {!accounts && !error && <p role="status" className="text-sm text-slate-600">Loading staff…</p>}
       {accounts?.length === 0 && <p className="text-sm text-slate-600">Create a staff account under Accounts to assign it to this event.</p>}
       {accounts && accounts.length > 0 && visible?.length === 0 && <p role="status" className="text-sm text-slate-600">No matching staff.</p>}

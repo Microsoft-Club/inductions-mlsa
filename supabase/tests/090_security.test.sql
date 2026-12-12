@@ -12,7 +12,7 @@ select results_eq(
   $$ select p.proname::text collate "C" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
       order by 1 $$,
-  $$ values ('add_panel'::text collate "C"), ('admin_activate_event'), ('admin_create_event'), ('admin_deactivate_event'), ('archived_event_results'), ('authorize_photo_purge'), ('authorize_photo_upload'),
+  $$ values ('add_panel'::text collate "C"), ('admin_activate_event'), ('admin_activate_event'), ('admin_create_event'), ('admin_deactivate_event'), ('archived_event_results'), ('authorize_photo_purge'), ('authorize_photo_upload'),
             ('authorize_photo_view'), ('board_snapshot'), ('candidate_record'), ('check_in'), ('clear_photos'),
             ('delete_panel'), ('dismiss_form_warning'), ('display_snapshot'), ('end_interview'), ('evaluation_count'), ('evaluations_export'), ('event_role'),
             ('get_display_key'), ('has_role'), ('import_candidates'), ('interview_messages'),

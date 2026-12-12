@@ -29,7 +29,9 @@ select is((select count(*) from public.my_events()),2::bigint,'assigned inactive
 select is(public.staff_archive_summary(current_setting('tests.old')::uuid)->>'interviewed','1','results preserved');
 select throws_ok($$select public.board_snapshot()$$,'42501','Not allowed','no live staff operations');
 select tests.login_as('boss');
-select public.admin_activate_event(current_setting('tests.next')::uuid);
+select throws_ok($$select public.admin_activate_event(current_setting('tests.next')::uuid,current_setting('tests.old')::uuid)$$,
+  'P0001','The active event changed. Review the events list and try again.','stale confirmation cannot switch events');
+select public.admin_activate_event(current_setting('tests.next')::uuid,null);
 select is((select name from public.my_events() where is_active),'Next','admin can resume from zero');
 select is((select array_agg(name order by sort_order) from public.panels),array['Panel 1','Panel 2'],'an event prepared with no live source has the default panels');
 select * from finish();

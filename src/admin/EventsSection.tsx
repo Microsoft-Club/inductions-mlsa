@@ -22,12 +22,14 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
   const [minutes, setMinutes] = useState('15');
   const [access, setAccess] = useState<Event | null>(null);
   const [selected, setSelected] = useState<Event | null>(null);
+  const [expectedActiveId, setExpectedActiveId] = useState<string | null>(null);
   const [pending, setPending] = useState<'create' | 'activate' | null>(null);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const event = board?.induction;
   const active = events?.find(item => item.is_active);
-  const blocked = Boolean(board && (board.counts.waiting || board.counts.interviewing));
+  const blocked = Boolean(board && active?.id === board.induction.id && (board.counts.waiting || board.counts.interviewing));
+  const activityChanged = selected !== null && (active?.id ?? null) !== expectedActiveId;
   const refresh = () => setRevision(value => value + 1);
 
   useEffect(() => {
@@ -41,8 +43,14 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
   }, [api, revision, event?.id, event?.name, event?.results_published]);
 
   useEffect(() => {
-    if (selected) dialog.current?.showModal();
+    if (selected && !dialog.current?.open) dialog.current?.showModal();
   }, [selected]);
+
+  function confirmChange(item: Event) {
+    setExpectedActiveId(active?.id ?? null);
+    setSelected(item);
+    setError('');
+  }
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -61,7 +69,7 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
 
   async function activate(e: FormEvent) {
     e.preventDefault();
-    if (!selected || blocked || pending) return;
+    if (!selected || blocked || activityChanged || pending) return;
     setPending('activate');
     setError('');
     try {
@@ -69,13 +77,13 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
         await api.deactivateEvent(selected.id);
         toast.show(`${selected.name} archived`, 'success');
       } else {
-        await api.activateEvent(selected.id);
+        await api.activateEvent(selected.id, expectedActiveId);
         toast.show(`${selected.name} is now active. Copy the new projector link below.`, 'success');
       }
       dialog.current?.close();
       onActivated();
       refresh();
-    } catch (cause) { setError(errorMessage(cause)); }
+    } catch (cause) { setError(errorMessage(cause)); refresh(); }
     finally { setPending(null); }
   }
 
@@ -91,8 +99,8 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
       {events && events.length > 0 && <ul aria-label="Induction events" className="divide-y divide-slate-200">
         {[...events].sort((a, b) => Number(b.is_active) - Number(a.is_active)).map(item => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0">
-              <p className="break-words text-sm font-medium">{item.name}</p>
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              <p className="text-sm font-medium">{item.name}</p>
               <p className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                 <span className={`rounded-full px-2 py-0.5 font-medium ${item.is_active ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>{item.is_active ? 'Active' : 'Inactive'}</span>
                 <span>Created <time dateTime={item.created_at}>{dateFormat.format(new Date(item.created_at))}</time></span>
@@ -104,9 +112,9 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
               onClick={() => setAccess(access?.id === item.id ? null : item)} aria-label={`Manage access for ${item.name}`}>Manage access</button>
             {!item.is_active && <Link className={buttonClasses('ghost')} to={`/events/${item.id}/results`} aria-label={`View results for ${item.name}`}>Results</Link>}
             {item.is_active
-              ? <button type="button" aria-label={`Archive ${item.name}`} className={buttonClasses('secondary')} disabled={!!pending} onClick={() => { setSelected(item); setError(''); }}>Archive</button>
+              ? <button type="button" aria-label={`Archive ${item.name}`} className={buttonClasses('secondary')} disabled={!!pending} onClick={() => confirmChange(item)}>Archive</button>
               : <button type="button" aria-label={`Activate ${item.name}`} className={buttonClasses('secondary')} disabled={!!pending}
-                  onClick={() => { setSelected(item); setError(''); }}>Activate</button>}
+                  onClick={() => confirmChange(item)}>Activate</button>}
             </div>
             {access?.id === item.id && <EventAccess event={item} close={() => {
               document.getElementById(`manage-access-${item.id}`)?.focus();
@@ -148,9 +156,10 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
             {selected.is_active ? 'Archiving' : 'Activation'} is paused. Finish the current queue ({board.counts.waiting} waiting, {board.counts.interviewing} interviewing) to continue.
           </p>}
           {error && <p role="alert" className={alertStyle}>{error}</p>}
+          {activityChanged && !error && <p role="status" className={alertStyle}>The active event changed. Close this dialog and review the events list.</p>}
           <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
-            <button type="button" className={buttonClasses('secondary', 'md')} disabled={!!pending} onClick={() => dialog.current?.close()}>No</button>
-            <button className={buttonClasses('primary', 'md')} disabled={!!pending || blocked}>
+            <button type="button" autoFocus className={buttonClasses('secondary', 'md')} disabled={!!pending} onClick={() => dialog.current?.close()}>No</button>
+            <button className={buttonClasses('primary', 'md')} disabled={!!pending || blocked || activityChanged}>
               {pending === 'activate' ? 'Saving…' : 'Yes'}
             </button>
           </div>

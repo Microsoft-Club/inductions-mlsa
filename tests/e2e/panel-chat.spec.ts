@@ -72,13 +72,22 @@ test('the discussion keeps unsent messages and its newest message in view', asyn
   await expect(desk.getByRole('heading', { name: `#${b.number} ${b.full_name}` })).toBeVisible();
   await expect(box).toHaveValue('');
 
-  // Back on the first candidate, both are still there, and Retry delivers the message.
+  // Back on the first candidate, both are still there. Recovery may send
+  // automatically as the interview channel rejoins, or via the Retry button.
   await desk.getByRole('tablist', { name: 'Sections', exact: true }).getByRole('tab', { name: /^Recent/ }).click();
   await desk.getByRole('region', { name: 'Recent' }).getByRole('button', { name: `#${a.number} ${a.full_name}` }).click();
   await expect(desk.getByRole('log', { name: 'Messages' })).toContainText('Ask about Docker');
   await expect(box).toHaveValue('Half typed');
   await desk.unroute('**/rest/v1/rpc/post_message');
-  await desk.getByRole('button', { name: 'Retry' }).click();
+  const retry = desk.getByRole('button', { name: 'Retry' });
+  await expect.poll(async () => {
+    if (await retry.isVisible()) {
+      await retry.click({ timeout: 1_000 }).catch(() => {
+        // An automatic resend can remove the button between checking and clicking.
+      });
+    }
+    return (await other.interviewMessages(first)).filter(message => message.body === 'Ask about Docker').length;
+  }).toBe(1);
   await expect(desk.getByText('Not sent')).toHaveCount(0);
   await desk.getByRole('button', { name: 'Back to the current interview' }).click();
   await expect(desk.getByRole('heading', { name: `#${b.number} ${b.full_name}` })).toBeVisible();

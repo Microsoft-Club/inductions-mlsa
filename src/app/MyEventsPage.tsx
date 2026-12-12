@@ -33,7 +33,7 @@ export function MyEventsPage() {
     </p> :
       <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white px-4">
         {profile.events.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-          <div className="min-w-0 break-words"><strong>{item.name}</strong><p className="text-sm text-slate-600">
+          <div className="min-w-0 [overflow-wrap:anywhere]"><strong>{item.name}</strong><p className="text-sm text-slate-600">
             {item.is_active ? 'Active' : 'Inactive · Read-only'} · {ROLE_LABELS[item.role]}
           </p></div>
           <Link className={buttonClasses(item.is_active ? 'primary' : 'secondary')}
@@ -60,6 +60,7 @@ function StaffArchive({ id, panelist }: { id: string; panelist: boolean }) {
   const api = useApi();
   const [report, setReport] = useState<ArchiveSummary>();
   const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     let generation = 0;
     const load = async () => {
@@ -75,23 +76,28 @@ function StaffArchive({ id, panelist }: { id: string; panelist: boolean }) {
     window.addEventListener('focus', load);
     const timer = setInterval(() => { if (!document.hidden) void load(); }, 30_000);
     return () => { generation++; window.removeEventListener('focus', load); clearInterval(timer); };
-  }, [api, id]);
-  if (!report) return <FullPageMessage title={error || 'Loading event results…'} />;
+  }, [api, id, revision]);
+  if (!report) return <FullPageMessage title={error || 'Loading event results…'}>
+    {error && <button type="button" className={buttonClasses('secondary')} onClick={() => {
+      setError('');
+      setRevision(value => value + 1);
+    }}>Try again</button>}
+  </FullPageMessage>;
   return <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
     <header>
       <p className="text-sm text-slate-600">Inactive event · Read-only</p>
-      <h1 className="break-words text-xl font-semibold">Results · {report.name}</h1>
+    <h1 className="text-xl font-semibold [overflow-wrap:anywhere]">Results · {report.name}</h1>
     </header>
     <dl className="grid grid-cols-3 divide-x rounded-xl border border-slate-200 bg-white py-3 text-center">
       {Object.entries({ Registered: report.registered, Attended: report.attended, Interviewed: report.interviewed }).map(([label, count]) =>
         <div key={label}><dt className="text-sm text-slate-600">{label}</dt><dd className="text-xl font-semibold tabular-nums">{count}</dd></div>)}
     </dl>
-    <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+    <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 [overflow-wrap:anywhere]">
       <h2 className="font-semibold">Published selections</h2>
       {!report.published ? <p>Selections have not been published.</p> : report.selections.length === 0 ? <p>No published selections.</p> :
         <ul>{report.selections.map(person => <li key={person.reg_number}>{person.full_name} · {person.reg_number}</li>)}</ul>}
     </section>
-    {panelist && <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+    {panelist && <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 [overflow-wrap:anywhere]">
       <h2 className="font-semibold">My submitted evaluations</h2>
       {report.evaluations.length === 0 ? <p>You have no submitted evaluations for this event.</p> :
         <ul className="divide-y">{report.evaluations.map(row => <li key={row.interview_id} className="space-y-1 py-2">

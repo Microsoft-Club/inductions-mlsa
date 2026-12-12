@@ -121,7 +121,7 @@ export interface Api {
   listEvents(): Promise<Event[]>;
   createEvent(name: string, minutes: number): Promise<string>;
   deactivateEvent(id: string): Promise<void>;
-  activateEvent(id: string): Promise<void>;
+  activateEvent(id: string, expectedActiveId?: string | null): Promise<void>;
   listAccounts(): Promise<Account[]>;
   /** Create, reset a password, disable or enable, through the admin-users edge function. */
   manageAccount(command: AdminUsersCommand): Promise<void>;
@@ -327,7 +327,9 @@ export function createApi(
       .select('id,name,is_active,created_at,results_published').order('created_at', { ascending: false }).abortSignal(signal)),
     createEvent: (name, minutes) => rpc<string>('admin_create_event', { p_name: name, p_target_interview_minutes: minutes }),
     deactivateEvent: id => rpc<void>('admin_deactivate_event', { p_event_id: id }),
-    activateEvent: id => rpc<void>('admin_activate_event', { p_event_id: id }),
+    activateEvent: (id, expectedActiveId) => rpc<void>('admin_activate_event', {
+      p_event_id: id, p_expected_active_id: expectedActiveId,
+    }),
     listAccounts: () =>
       send<Account[]>((signal) =>
         client

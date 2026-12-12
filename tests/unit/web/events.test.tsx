@@ -35,7 +35,7 @@ it('lists events, validates a new name and offers Yes or No and blocks activatio
   const snapshot = board();
   snapshot.counts.waiting = 0;
   snapshot.counts.interviewing = 0;
-  const api = fakeApi({ boardSnapshot: async () => ({ ...snapshot, counts: { ...snapshot.counts } }), listEvents: async () => [event, { ...event, id: 'now', name: 'Fall', is_active: true }] });
+  const api = fakeApi({ boardSnapshot: async () => ({ ...snapshot, counts: { ...snapshot.counts } }), listEvents: async () => [event, { ...event, id: snapshot.induction.id, name: 'Fall', is_active: true }] });
   renderApp('/admin', { api, auth: fakeAuth({ signedInAs: profile('admin') }).backend });
   const section = within(await screen.findByRole('region', { name: 'Events' }));
   expect(await section.findByText('Fall')).toBeVisible();
@@ -63,6 +63,6 @@ it('lists events, validates a new name and offers Yes or No and blocks activatio
   snapshot.counts.waiting = 0;
   await act(async () => api.topics.board.event());
   await user.click(confirm);
-  expect(api.activateEvent).toHaveBeenCalledWith(event.id);
+  expect(api.activateEvent).toHaveBeenCalledWith(event.id, snapshot.induction.id);
 });
 
