@@ -6,7 +6,7 @@ import { routes } from '../../../src/app/routes.tsx';
 import type { AuthBackend } from '../../../src/auth/authBackend.ts';
 import type { Api } from '../../../src/lib/api.ts';
 import type { ChannelStatus, Subscribe } from '../../../src/lib/realtime.ts';
-import type { Profile } from '../../../src/lib/types.ts';
+import type { AssignedEvent, Profile } from '../../../src/lib/types.ts';
 import { board, candidateRecordFor, candidateRow, criteriaList, display } from './fixtures.ts';
 
 /** A realtime topic the test drives by hand. */
@@ -74,8 +74,13 @@ export function fakeApi(overrides: Partial<Api> = {}): FakeApi {
     myEvaluations: vi.fn(async () => []),
     submitEvaluation: vi.fn(async () => {}),
     subscribeInterview: vi.fn(() => topics.interview.subscribe),
+    staffArchiveSummary: vi.fn(async () => ({ name: 'Previous', registered: 0, attended: 0, interviewed: 0, published: false, selections: [], evaluations: [], criteria: {} })),
+    listAssignments: vi.fn(async () => []),
+    setEventAccess: vi.fn(async () => {}),
+    archivedEventResults: vi.fn(async () => ({ event: board().induction, rows: [], criteria: [] })),
     listEvents: vi.fn(async () => []),
     createEvent: vi.fn(async () => 'event'),
+    deactivateEvent: vi.fn(async () => {}),
     activateEvent: vi.fn(async () => {}),
     listAccounts: vi.fn(async () => []),
     manageAccount: vi.fn(async () => {}),
@@ -99,7 +104,7 @@ export function fakeApi(overrides: Partial<Api> = {}): FakeApi {
 }
 
 /** An in-memory Supabase Auth: `accounts` can sign in; `signedInAs` starts with a session. */
-export function fakeAuth(options: { signedInAs?: Profile; accounts?: Record<string, { password: string; profile: Profile }> } = {}) {
+export function fakeAuth(options: { signedInAs?: Profile; events?: AssignedEvent[]; accounts?: Record<string, { password: string; profile: Profile }> } = {}) {
   let userId: string | null = options.signedInAs?.id ?? null;
   const profiles = new Map<string, Profile>();
   if (options.signedInAs) profiles.set(options.signedInAs.id, options.signedInAs);
@@ -122,7 +127,10 @@ export function fakeAuth(options: { signedInAs?: Profile; accounts?: Record<stri
       userId = null;
       listeners.forEach((l) => l(null));
     }),
-    loadProfile: async (id) => profiles.get(id) ?? null,
+    loadProfile: async id => {
+      const p = profiles.get(id);
+      return p ? { ...p, events: options.events ?? [{ ...board().induction, is_active: true, role: p.role }] } : null;
+    },
   };
   return { backend, profiles };
 }

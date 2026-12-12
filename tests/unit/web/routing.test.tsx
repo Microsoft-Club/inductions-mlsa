@@ -33,9 +33,10 @@ describe('sign in and routing', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Wrong username or password.');
   });
 
-  it("sends each role to its own screen and ignores off-site ?next= targets", async () => {
+  it('opens My Events after sign-in and ignores off-site next targets', async () => {
     const { router } = renderApp('/login?next=//evil.example', { auth: fakeAuth({ accounts }).backend });
     await signIn('panelist');
+    await userEvent.click(await screen.findByRole('link', { name: /Open workspace/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/panel'));
   });
 
@@ -46,6 +47,7 @@ describe('sign in and routing', () => {
 
   it('lets an admin open every screen and sign out', async () => {
     const { router } = renderApp('/', { auth: fakeAuth({ signedInAs: profile('admin') }).backend });
+    await userEvent.click(await screen.findByRole('link', { name: 'Manage events' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin'));
     const nav = screen.getByRole('navigation', { name: 'Screens' });
     expect(nav).toHaveTextContent('QueuePanelPhotosResultsAdmin');
@@ -59,6 +61,7 @@ describe('sign in and routing', () => {
   it('sends a photographer to /photos and keeps them off the queue', async () => {
     const { router } = renderApp('/login', { auth: fakeAuth({ accounts }).backend });
     await signIn('photos');
+    await userEvent.click(await screen.findByRole('link', { name: /Open workspace/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/photos'));
     await router.navigate('/queue');
     expect(await screen.findByText("You don't have access to this page")).toBeInTheDocument();

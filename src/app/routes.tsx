@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { MyEventsPage, EventArchive } from './MyEventsPage.tsx';
 import { AdminPage } from '../admin/AdminPage.tsx';
 import { DisplayPage } from '../display/DisplayPage.tsx';
 import { PanelPage } from '../panel/PanelPage.tsx';
@@ -26,7 +27,9 @@ export const routes: RouteObject[] = [
       { path: 'queue', element: <RequireRole roles={['queue_manager', 'admin']}><QueuePage /></RequireRole> },
       { path: 'panel', element: <RequireRole roles={['panelist', 'admin']}><PanelPage /></RequireRole> },
       { path: 'photos', element: <RequireRole roles={['photographer', 'admin']}><PhotosPage /></RequireRole> },
-      { path: 'admin', element: <RequireRole roles={['admin']}><AdminPage /></RequireRole> },
+      { path: 'admin', element: <RequireRole needsLive={false} roles={['admin']}><AdminPage /></RequireRole> },
+      { path: 'events', element: <MyEventsPage /> },
+      { path: 'events/:eventId/results', element: <EventArchive /> },
       { path: 'results', element: <RequireRole roles={['admin']}><ResultsPage /></RequireRole> },
       { path: 'results/:candidateId', element: <RequireRole roles={['admin']}><CandidateRecordPage /></RequireRole> },
     ],

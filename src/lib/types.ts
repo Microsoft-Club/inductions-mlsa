@@ -288,3 +288,21 @@ export interface Event {
   is_active: boolean;
   results_published: boolean;
 }
+
+export type StaffRole = Exclude<Role, 'admin'>;
+export interface AssignedEvent extends Pick<Event, 'id' | 'name' | 'is_active'> {
+  role: Role;
+}
+export interface SignedInProfile extends Profile {
+  events: AssignedEvent[];
+}
+export interface ArchiveSummary {
+  name: string;
+  published: boolean;
+  registered: number;
+  attended: number;
+  interviewed: number;
+  selections: PublishedResult[];
+  criteria: Record<string, string>;
+  evaluations: Array<Pick<MyEvaluation, 'interview_id' | 'scores' | 'recommendation' | 'comments'> & { name: string }>;
+}

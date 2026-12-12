@@ -1,11 +1,11 @@
 import { Link, Navigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider.tsx';
 import { FullPageMessage } from '../components/FullPageMessage.tsx';
-import { homePath } from './homePath.ts';
+
 
 export function HomeRedirect() {
   const { state } = useAuth();
-  return state.status === 'signed_in' ? <Navigate to={homePath(state.profile.role)} replace /> : null;
+  return state.status === 'signed_in' ? <Navigate to="/events" replace /> : null;
 }
 
 export function NotFound() {

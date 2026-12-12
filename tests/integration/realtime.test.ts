@@ -127,7 +127,16 @@ describe('realtime delivery', () => {
     expect(posted.error).toBeNull();
 
     const received = await waitFor(() => panelistMessages[0]);
-    expect(received.body).toBe('Ask about Docker');
+    // Realtime may attach its delivery id. All interview content goes through the authorized RPC.
+    expect(Object.keys(received).filter(key => key !== 'id')).toEqual([]);
+    const history = await panelistA.rpc('interview_messages', { p_interview_id: interviewId }).throwOnError();
+    expect(history.data.at(-1).body).toBe('Ask about Docker');
+    const active = await admin.from('inductions').select('id').eq('is_active', true).single().throwOnError();
+    await admin.rpc('set_event_access', {
+      p_event_id: active.data.id, p_profile_id: accountIds[2], p_role: null,
+    }).throwOnError();
+    const revoked = await panelistA.rpc('interview_messages', { p_interview_id: interviewId });
+    expect(revoked.error?.code).toBe('42501');
     await new Promise((resolve) => setTimeout(resolve, 1000));
     expect(qmMessages).toHaveLength(0);
   });

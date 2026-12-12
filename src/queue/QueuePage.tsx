@@ -23,7 +23,7 @@ export function QueuePage() {
   const subscribe = useMemo(() => api.subscribeBoard(), [api]);
   const { data: board, error, status, reload } = useLiveSnapshot(api.boardSnapshot, subscribe, STAFF_RESYNC_MS);
   const [importing, setImporting] = useState(false);
-  const role = state.status === 'signed_in' ? state.profile.role : 'queue_manager';
+  const role = state.status === 'signed_in' && state.profile.role === 'admin' ? 'admin' : 'queue_manager';
 
   // The candidate list lives in the URL (/queue?list=registered), so it can be linked to and Back closes it.
   const [params, setParams] = useSearchParams();

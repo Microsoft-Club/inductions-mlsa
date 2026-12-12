@@ -26,6 +26,10 @@ begin
           p_username || '@tests.local', now(), now());
   insert into public.profiles (id, username, display_name, role)
   values (v_id, p_username, initcap(replace(p_username, '_', ' ')), p_role::public.app_role);
+  if p_role <> 'admin' then
+    insert into public.event_memberships(event_id,profile_id,role)
+      select id,v_id,p_role::public.app_role from public.inductions where is_active;
+  end if;
   return v_id;
 end $$;
 

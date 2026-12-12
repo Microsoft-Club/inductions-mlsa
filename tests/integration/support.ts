@@ -18,6 +18,10 @@ export function uniqueName(prefix: string): string {
 export async function makeAccount(username: string, role: Role, password = TEST_PASSWORD): Promise<string> {
   const result = await createAccount(service, { username, displayName: username, role, password });
   if (!result.ok) throw new Error(result.error);
+  if (role !== 'admin') {
+    const { data: event } = await service.from('inductions').select('id').eq('is_active', true).single().throwOnError();
+    await service.from('event_memberships').insert({ event_id: event.id, profile_id: result.userId, role }).throwOnError();
+  }
   return result.userId;
 }
 

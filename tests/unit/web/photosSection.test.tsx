@@ -47,9 +47,34 @@ describe('Photos on the admin page', () => {
     expect(confirm).toHaveBeenLastCalledWith("Remove any leftover photo files? This can't be undone.");
   });
 
-  it('offers the Photographer role for new accounts', async () => {
-    await openAdmin(fakeApi());
-    const role = screen.getByRole('combobox', { name: 'Role' });
-    expect(within(role).getByRole('option', { name: 'Photographer' })).toBeInTheDocument();
+  it('assigns photographers to a specific event', async () => {
+    const staff = profile('photographer');
+    const api = fakeApi({
+      listAccounts: async () => [staff],
+      listEvents: async () => [{ id: 'spring', name: 'Spring', is_active: false, created_at: '2026-12-12', results_published: false }],
+    });
+    await openAdmin(api);
+    await userEvent.click(await screen.findByRole('button', { name: 'Manage access for Spring' }));
+    const access = within(await screen.findByRole('region', { name: 'Staff access · Spring' }));
+    await userEvent.selectOptions(await access.findByRole('combobox'), 'photographer');
+    expect(api.setEventAccess).toHaveBeenCalledWith('spring', staff.id, 'photographer');
+  });
+
+  it('finds a staff member by username in a longer roster', async () => {
+    const api = fakeApi({
+      listAccounts: async () => Array.from({ length: 8 }, (_, i) =>
+        profile('panelist', { id: String(i), username: `member_${i}`, display_name: `Staff member ${i}` })),
+      listEvents: async () => [{ id: 'spring', name: 'Spring', is_active: false, created_at: '2026-12-12', results_published: false }],
+    });
+    await openAdmin(api);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Manage access for Spring' }));
+    const access = within(await screen.findByRole('region', { name: 'Staff access · Spring' }));
+    const search = await access.findByRole('searchbox', { name: 'Find staff' });
+    await user.type(search, '@MEMBER_7');
+    expect(access.getByRole('combobox', { name: 'Staff member 7 (@member_7)' })).toBeVisible();
+    expect(access.getAllByRole('combobox')).toHaveLength(1);
+    await user.type(search, 'x');
+    expect(access.getByText('No matching staff.')).toBeVisible();
   });
 });

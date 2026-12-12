@@ -46,13 +46,13 @@ describe('the admin page', () => {
 
   it('lists accounts with their role and status, and never offers to disable your own', async () => {
     await openAdmin();
-    expect(await row('Queue Desk')).toHaveTextContent('queueQueue managerActive');
+    expect(await row('Queue Desk')).toHaveTextContent('queueStaffActive');
     const mariam = await row('Mariam');
     expect(mariam).toHaveTextContent('Disabled');
     expect(within(mariam).getByRole('button', { name: 'Enable Mariam' })).toBeInTheDocument();
     const mine = await row('Test admin');
     expect(within(mine).queryByRole('button', { name: /^Disable/ })).toBeNull();
-    expect(within(mine).queryByRole('button', { name: /^Change role/ })).toBeNull();
+    expect(within(mine).queryByRole('button', { name: /^Change account type/ })).toBeNull();
     expect(within(mine).queryByRole('button', { name: /^Delete/ })).toBeNull();
   });
 
@@ -67,21 +67,21 @@ describe('the admin page', () => {
     await openAdmin({}, owner);
     const ownerRow = await row('Owner');
     expect(within(ownerRow).getByRole('button', { name: 'Reset password for Owner' })).toBeInTheDocument();
-    expect(within(ownerRow).queryByRole('button', { name: /^(Change role|Disable|Delete)/ })).toBeNull();
+    expect(within(ownerRow).queryByRole('button', { name: /^(Change account type|Disable|Delete)/ })).toBeNull();
     expect(ownerRow).not.toHaveTextContent('Protected');
   });
 
-  it("changes someone's role", async () => {
+  it('can promote a staff account to club admin', async () => {
     const { api } = await openAdmin();
     const queue = await row('Queue Desk');
-    await userEvent.click(within(queue).getByRole('button', { name: 'Change role for Queue Desk' }));
-    const select = within(queue).getByRole('combobox', { name: 'New role for Queue Desk' });
-    expect(select).toHaveValue('queue_manager');
+    await userEvent.click(within(queue).getByRole('button', { name: 'Change account type for Queue Desk' }));
+    const select = within(queue).getByRole('combobox', { name: 'Account type for Queue Desk' });
+    expect(select).toHaveValue('staff');
     expect(within(queue).getByRole('button', { name: 'Save' })).toBeDisabled(); // nothing changed yet
-    await userEvent.selectOptions(select, 'photographer');
+    await userEvent.selectOptions(select, 'admin');
     await userEvent.click(within(queue).getByRole('button', { name: 'Save' }));
-    expect(api.manageAccount).toHaveBeenCalledWith({ action: 'set_role', userId: ids.queue, role: 'photographer' });
-    expect(await screen.findByText("Queue Desk's role is now Photographer")).toBeInTheDocument();
+    expect(api.manageAccount).toHaveBeenCalledWith({ action: 'set_role', userId: ids.queue, role: 'admin' });
+    expect(await screen.findByText("Queue Desk's account type is now Club admin")).toBeInTheDocument();
     await waitFor(() => expect(api.listAccounts).toHaveBeenCalledTimes(2));
   });
 

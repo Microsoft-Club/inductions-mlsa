@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/AuthProvider.tsx';
 import { buttonClasses } from '../components/ActionButton.tsx';
-import { homePath, safeNext } from './homePath.ts';
+import { safeNext } from './homePath.ts';
 
 export function LoginPage() {
   const { state, signIn } = useAuth();
@@ -17,7 +17,7 @@ export function LoginPage() {
   }, []);
 
   if (state.status === 'signed_in') {
-    return <Navigate to={safeNext(params.get('next')) ?? homePath(state.profile.role)} replace />;
+    return <Navigate to={safeNext(params.get('next')) ?? '/events'} replace />;
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {

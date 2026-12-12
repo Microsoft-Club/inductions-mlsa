@@ -1,19 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NETWORK_ERROR } from '../lib/api.ts';
 import { notAllowed } from '../lib/notAllowed.ts';
-import type { Profile } from '../lib/types.ts';
+import type { SignedInProfile } from '../lib/types.ts';
 import type { AuthBackend } from './authBackend.ts';
 
 export type AuthState =
   | { status: 'loading' }
   | { status: 'signed_out'; notice: string | null }
-  | { status: 'signed_in'; profile: Profile };
+  | { status: 'signed_in'; profile: SignedInProfile };
 
 interface AuthContextValue {
   state: AuthState;
   /** Resolves to a message to show, or null once signed in. */
   signIn(username: string, password: string): Promise<string | null>;
   signOut(): Promise<void>;
+  refreshAccess(): Promise<void>;
 }
 
 export const DISABLED_NOTICE = 'This account is disabled or has no role. Ask an admin.';
@@ -38,7 +39,7 @@ export function AuthProvider({ backend, children }: { backend: AuthBackend; chil
         setState((current) => (current.status === 'signed_out' ? current : { status: 'signed_out', notice: null }));
         return;
       }
-      let profile: Profile | null;
+      let profile: SignedInProfile | null;
       try {
         profile = await backend.loadProfile(userId);
       } catch {
@@ -98,7 +99,24 @@ export function AuthProvider({ backend, children }: { backend: AuthBackend; chil
     await backend.signOut();
   }, [backend]);
 
-  const value = useMemo(() => ({ state, signIn, signOut }), [state, signIn, signOut]);
+  const userId = state.status === 'signed_in' ? state.profile.id : null;
+  const refreshAccess = useCallback(async () => {
+    if (userId) await resolve(userId);
+  }, [userId, resolve]);
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => { if (!document.hidden) void refreshAccess(); };
+    const timer = setInterval(refresh, 30_000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [userId, refreshAccess]);
+
+  const value = useMemo(() => ({ state, signIn, signOut, refreshAccess }), [state, signIn, signOut, refreshAccess]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

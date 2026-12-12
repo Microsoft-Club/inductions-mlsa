@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ActionButton, buttonClasses } from '../components/ActionButton.tsx';
 import { ActionProvider } from '../components/ActionProvider.tsx';
 import { FullPageMessage } from '../components/FullPageMessage.tsx';
@@ -35,7 +35,12 @@ import {
 } from './resultsView.ts';
 
 /** /results: every candidate's evaluations summed up, decisions, exports and publishing (admins). */
-export function ResultsPage() {
+export function ArchivedResultsPage() {
+  const { eventId } = useParams();
+  return <ResultsPage key={eventId} archiveId={eventId} />;
+}
+
+export function ResultsPage({ archiveId }: { archiveId?: string }) {
   const api = useApi();
   const [rows, setRows] = useState<ResultRow[] | null>(null);
   const [criteria, setCriteria] = useState<Criterion[]>([]);
@@ -58,6 +63,15 @@ export function ResultsPage() {
   const load = useCallback(async () => {
     const mine = ++generation.current;
     try {
+      if (archiveId) {
+        const snapshot = await api.archivedEventResults(archiveId);
+        if (mine !== generation.current) return;
+        setRows(snapshot.rows);
+        setInduction(snapshot.event);
+        setCriteria(snapshot.criteria);
+        setError(null);
+        return;
+      }
       const [table, settings] = await Promise.all([api.resultsTable(), api.induction()]);
       if (mine !== generation.current) return;
       setRows(table);
@@ -66,15 +80,19 @@ export function ResultsPage() {
       const list = await api.criteria(settings.id);
       if (mine === generation.current) setCriteria(list);
     } catch (e) {
-      if (mine === generation.current) setError(errorMessage(e));
+      if (mine === generation.current) {
+        if (archiveId) setRows(null);
+        setError(errorMessage(e));
+      }
     }
-  }, [api]);
+  }, [api, archiveId]);
 
   useEffect(() => {
     document.title = 'Results · MLSA Induction';
     void load();
+    if (archiveId) return;
     return api.subscribeBoard()({ onEvent: load, onStatus: status => { if (status === "subscribed") void load(); } });
-  }, [api, load]);
+  }, [api, load, archiveId]);
 
   if (!rows || !induction) {
     return (
@@ -111,8 +129,10 @@ export function ResultsPage() {
             <button type="button" className={buttonClasses('ghost', 'md')} onClick={() => void load()}>
               Refresh
             </button>
-            <ExportButtons induction={induction} />
-            <PublishControl published={induction.results_published} />
+            {archiveId ? <span className="self-center text-sm text-slate-600">Read-only results</span> : <>
+              <ExportButtons induction={induction} />
+              <PublishControl published={induction.results_published} />
+            </>}
           </div>
         </div>
         {error && (
@@ -213,9 +233,9 @@ export function ResultsPage() {
                 <tr key={row.candidate_id}>
                   <td className="px-3 py-2 tabular-nums">#{row.number}</td>
                   <td className="px-3 py-2">
-                    <Link className="font-medium text-brand-700 hover:underline" to={`/results/${row.candidate_id}`} state={{ back: `/results${search}` }}>
+                    {archiveId ? <bdi>{row.full_name}</bdi> : <Link className="font-medium text-brand-700 hover:underline" to={`/results/${row.candidate_id}`} state={{ back: `/results${search}` }}>
                       <bdi>{row.full_name}</bdi>
-                    </Link>
+                    </Link>}
                     <div className="text-xs text-slate-500">
                       {row.reg_number}
                       {row.batch && ` · ${batchLabel(row.batch)}`}
@@ -236,7 +256,7 @@ export function ResultsPage() {
                   <td className="px-3 py-2 text-xs">{formatTally(row.recommendations)}</td>
                   <td className="px-3 py-2 font-medium tabular-nums">{formatAverage(candidateScore(row, average))}</td>
                   <td className="px-3 py-2">
-                    <DecisionSelect candidateId={row.candidate_id} number={row.number} name={row.full_name} decision={row.decision} />
+                    {archiveId ? DECISION_LABELS[row.decision] : <DecisionSelect candidateId={row.candidate_id} number={row.number} name={row.full_name} decision={row.decision} />}
                   </td>
                 </tr>
               ))}

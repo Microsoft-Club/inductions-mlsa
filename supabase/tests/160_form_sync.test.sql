@@ -158,6 +158,7 @@ select set_config('tests.old_warning', (select id::text from public.form_warning
 select public.create_induction('Next Induction');
 update public.inductions set is_active=false where is_active;
 update public.inductions set is_active=true where name='Next Induction';
+insert into public.event_memberships values(public.active_induction_id(),tests.user_id('qm_one'),'queue_manager');
 select tests.login_as('qm_one');
 select public.dismiss_form_warning(current_setting('tests.old_warning')::uuid);
 select tests.as_postgres();

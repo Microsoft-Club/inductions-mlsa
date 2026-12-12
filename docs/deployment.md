@@ -40,6 +40,8 @@ with `npm install` done.
 
 For an existing installation, check event names before applying the dashboard-events migration. Each name must be unique after trimming spaces and ignoring case. Resolve any duplicates before upgrading.
 
+Apply the archive and access migrations before publishing the updated frontend. The access migration assigns existing staff their current role in the active event only. If there is no active event, staff start with an empty event list. Club admins retain access to every event. Assign access to older events explicitly from **Admin → Events → Manage access**.
+
 From the repository folder:
 
 ```bash
@@ -155,9 +157,10 @@ On the Pages URL:
 1. **Results:** check evaluations, set each decision, and export both CSV files.
 2. **Publish results.** Evaluations lock; `/selected` lists everyone marked Selected. Unpublish if
    something needs fixing.
-3. In **Admin → Events**, enter the next induction’s name and interview length, then choose **Create inactive event**. This copies the active panels and scoring criteria.
-4. Finish waiting candidates and interviews. Review or export the outgoing results. Select **Activate** beside the new event, then choose **Yes** to switch or **No** to cancel.
-5. Copy the new **Projector link** from Admin and have staff choose their panels again. CSV imports and Google Form syncs now use the new event. If the form layout changed, update `supabase/functions/_shared/formLayout.ts` and deploy.
+3. If inductions are finished for now, choose **Admin → Events → Archive → Yes** after the queue and interviews finish. Every event can stay inactive. Admins can manage accounts and assignments, review archived results and prepare the next induction. Staff can open their assigned archives from **My Events**. Resume live operations with **Activate → Yes**.
+   To prepare another induction, enter its name and interview length, then choose **Create inactive event**. This copies the active panels and criteria when available and uses the defaults when all events are inactive.
+4. Choose **Manage access** beside the new event and assign its queue managers, photographers and panelists. Finish waiting candidates and interviews. Review or export the outgoing results. Select **Activate** beside the new event, then choose **Yes** to switch or **No** to cancel.
+5. Copy the new **Projector link** from Admin. Assigned staff open **My Events → Open workspace** and panelists choose their panels again. Staff with an assignment in the outgoing event can use **View results** to open its read-only report. CSV imports and Google Form syncs now use the new event. If the form layout changed, update `supabase/functions/_shared/formLayout.ts` and deploy.
 
 Candidate photos stay in R2 until an admin presses **Delete all photos** on `/admin`. Do that once
 decisions are final and nobody needs to put faces to names any more.

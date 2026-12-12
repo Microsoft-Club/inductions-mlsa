@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { buttonClasses } from '../components/ActionButton.tsx';
 import { useToast } from '../components/Toasts.tsx';
 import { errorMessage } from '../lib/api.ts';
 import { useApi } from '../lib/ApiProvider.tsx';
 import type { BoardSnapshot, Event } from '../lib/types.ts';
+import { EventAccess } from './EventAccess.tsx';
 import { settingsProblem } from './SettingsSection.tsx';
 
 const field = 'mt-1 block h-10 w-full rounded-md border border-slate-300 px-3 font-normal focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none';
@@ -18,6 +20,7 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
   const [listError, setListError] = useState('');
   const [name, setName] = useState('');
   const [minutes, setMinutes] = useState('15');
+  const [access, setAccess] = useState<Event | null>(null);
   const [selected, setSelected] = useState<Event | null>(null);
   const [pending, setPending] = useState<'create' | 'activate' | null>(null);
   const [error, setError] = useState('');
@@ -62,8 +65,13 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
     setPending('activate');
     setError('');
     try {
-      await api.activateEvent(selected.id);
-      toast.show(`${selected.name} is now active. Copy the new projector link below.`, 'success');
+      if (selected.is_active) {
+        await api.deactivateEvent(selected.id);
+        toast.show(`${selected.name} archived`, 'success');
+      } else {
+        await api.activateEvent(selected.id);
+        toast.show(`${selected.name} is now active. Copy the new projector link below.`, 'success');
+      }
       dialog.current?.close();
       onActivated();
       refresh();
@@ -78,18 +86,32 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
         {listError} <button type="button" className="ml-2 font-medium underline" onClick={refresh}>Try again</button>
       </div>}
       {!events && !listError && <p role="status" className="text-sm text-slate-600">Loading events…</p>}
+      {events && !active && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700"><strong>No active event.</strong> Manage access, review past results, or activate an event when interviews are ready to begin.</p>}
       {events?.length === 0 && <p className="text-sm text-slate-600">Create your first induction event below.</p>}
       {events && events.length > 0 && <ul aria-label="Induction events" className="divide-y divide-slate-200">
         {[...events].sort((a, b) => Number(b.is_active) - Number(a.is_active)).map(item => (
-          <li key={item.id} className="flex items-center justify-between gap-3 py-2">
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0">
               <p className="break-words text-sm font-medium">{item.name}</p>
-              <p className="text-xs text-slate-600">Created <time dateTime={item.created_at}>{dateFormat.format(new Date(item.created_at))}</time></p>
+              <p className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <span className={`rounded-full px-2 py-0.5 font-medium ${item.is_active ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>{item.is_active ? 'Active' : 'Inactive'}</span>
+                <span>Created <time dateTime={item.created_at}>{dateFormat.format(new Date(item.created_at))}</time></span>
+              </p>
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+            <button id={`manage-access-${item.id}`} type="button" className={buttonClasses('secondary')} aria-expanded={access?.id === item.id}
+              aria-controls={access?.id === item.id ? 'event-access' : undefined}
+              onClick={() => setAccess(access?.id === item.id ? null : item)} aria-label={`Manage access for ${item.name}`}>Manage access</button>
+            {!item.is_active && <Link className={buttonClasses('ghost')} to={`/events/${item.id}/results`} aria-label={`View results for ${item.name}`}>Results</Link>}
             {item.is_active
-              ? <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800">Active</span>
+              ? <button type="button" aria-label={`Archive ${item.name}`} className={buttonClasses('secondary')} disabled={!!pending} onClick={() => { setSelected(item); setError(''); }}>Archive</button>
               : <button type="button" aria-label={`Activate ${item.name}`} className={buttonClasses('secondary')} disabled={!!pending}
                   onClick={() => { setSelected(item); setError(''); }}>Activate</button>}
+            </div>
+            {access?.id === item.id && <EventAccess event={item} close={() => {
+              document.getElementById(`manage-access-${item.id}`)?.focus();
+              setAccess(null);
+            }} />}
           </li>
         ))}
       </ul>}
@@ -113,23 +135,23 @@ export function EventsSection({ board, onActivated }: { board?: BoardSnapshot; o
         onClose={() => { setSelected(null); setError(''); }}
         className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl p-5 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
         <form onSubmit={activate} className="space-y-4 text-sm">
-          <h3 id="activate-title" className="break-words text-lg font-semibold">Activate {selected.name}?</h3>
-          <ul className="list-disc space-y-1 pl-5 text-slate-700">
+          <h3 id="activate-title" className="break-words text-lg font-semibold">{selected.is_active ? 'Archive' : 'Activate'} {selected.name}?</h3>
+          {selected.is_active ? <p>The live queue, panels, photo workspace and projector will close. CSV imports and Google Form sync need an active event. Results and staff assignments are kept. You can activate this event again.</p> : <ul className="list-disc space-y-1 pl-5 text-slate-700">
             <li>The queue, panel, projector and results screens switch to this event. Past event data is kept.</li>
-            <li>Staff choose their panels again. Copy the new projector link from Admin.</li>
+            <li>Staff assigned to this event can open their workspace. Panelists choose their panels again. Copy the new projector link from Admin.</li>
             <li>Google Form responses and CSV imports go to this event.</li>
-          </ul>
+          </ul>}
           {active && !active.results_published && <p className="break-words rounded-md bg-amber-50 px-3 py-2 text-amber-900">
             <strong>{active.name}</strong> has unpublished results. Review or export them before switching.
           </p>}
           {blocked && board && <p role="status" className={alertStyle}>
-            Activation is paused. Finish the current queue ({board.counts.waiting} waiting, {board.counts.interviewing} interviewing) to continue.
+            {selected.is_active ? 'Archiving' : 'Activation'} is paused. Finish the current queue ({board.counts.waiting} waiting, {board.counts.interviewing} interviewing) to continue.
           </p>}
           {error && <p role="alert" className={alertStyle}>{error}</p>}
           <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
             <button type="button" className={buttonClasses('secondary', 'md')} disabled={!!pending} onClick={() => dialog.current?.close()}>No</button>
             <button className={buttonClasses('primary', 'md')} disabled={!!pending || blocked}>
-              {pending === 'activate' ? 'Activating…' : 'Yes'}
+              {pending === 'activate' ? 'Saving…' : 'Yes'}
             </button>
           </div>
         </form>

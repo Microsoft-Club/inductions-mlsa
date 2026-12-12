@@ -45,6 +45,22 @@ test('activate a prepared induction and check in its first candidate', async ({ 
     await expect(page.getByLabel('Induction name')).toHaveValue(name);
     expect((await api.induction()).name).toBe(name);
     expect(activations).toEqual(['POST']);
+    await page.getByRole('button', { name: 'Archive ' + name }).click();
+    await dialog.getByRole('button', { name: 'No', exact: true }).click();
+    expect((await api.induction()).name).toBe(name);
+    await page.getByRole('button', { name: 'Archive ' + name }).click();
+    await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(page.getByText('No active event.', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
+    await expect(page.getByLabel('Induction name')).toHaveCount(0);
+    await page.getByRole('link', { name: 'View results for ' + name }).click();
+    await expect(page.getByText('Read-only results')).toBeVisible();
+    await page.goto('/admin');
+    await page.getByRole('button', { name: 'Activate ' + name }).click();
+    await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(page.getByLabel('Induction name')).toHaveValue(name);
+    await queue.goto('/queue');
     await expect(queue.getByRole('button', { name: 'Registered 0', exact: true })).toBeVisible();
     await expect(queue.getByText('Nobody is waiting.', { exact: false })).toBeVisible();
     const [header, row] = Papa.parse<string[]>(readFileSync('fixtures/form-export-fake.csv', 'utf8'), { skipEmptyLines: true }).data;
@@ -57,8 +73,8 @@ test('activate a prepared induction and check in its first candidate', async ({ 
     await expect(queue.getByRole('button', { name: 'Waiting 1', exact: true })).toBeVisible();
   } finally {
     const created = (await api.listEvents()).find(event => event.name === name);
-    if (created?.is_active) {
-      for (const candidate of await api.listCandidates(created.id)) {
+    if (created?.is_active || !(await api.listEvents()).some(item => item.is_active)) {
+      for (const candidate of created?.is_active ? await api.listCandidates(created.id) : []) {
         if (candidate.status === 'waiting') await api.undoCheckIn(candidate.id);
       }
       await api.activateEvent(original.id);

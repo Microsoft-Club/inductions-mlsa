@@ -31,7 +31,7 @@ npm run web:env   # writes .env.local from the running local stack
 npm run dev       # http://localhost:5173
 ```
 
-Sign in with password `induction-dev` as:
+Sign in with password `induction-dev` and open an assigned workspace from **My Events**.
 
 - `queue` (queue manager): `/queue`, the board for check-in, lanes and send-in.
 - `photos` (photographer): `/photos`, a phone screen listing everyone waiting; tap a name, take the
@@ -84,6 +84,10 @@ clears them. A few "Can't reach the server" errors in `stress:races` under the c
 HTTP client reusing a connection the local gateway closed; the test resends them as the app does.
 
 ## Accounts
+
+In **Admin → Events → Manage access**, choose a role beside a staff member's name. The change applies immediately to that event. Choose **No access** to revoke it. You can assign staff before activation or grant access to a past induction. Club admins manage every event.
+
+Staff sign in to **My Events**. **Open workspace** opens their assigned role in the active induction. **View results** opens an inactive event in read-only mode. Staff see registration, attendance and interview totals, plus selections once published. Panelists also see their own submitted evaluations. Club admins can review the full results table with its filters and rankings.
 
 There is no signup. Create the first admin with
 `npm run create-admin -- --username <u> --name "<Name>" --password <p>`

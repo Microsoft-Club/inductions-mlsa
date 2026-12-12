@@ -5,6 +5,18 @@ import { expect, it } from 'vitest';
 import { fakeApi, fakeAuth, renderApp } from './helpers.tsx';
 import { board, profile } from './fixtures.ts';
 
+it('keeps admin management available with zero events, including from a saved live link', async () => {
+  const api = fakeApi();
+  renderApp('/queue', { api, auth: fakeAuth({ signedInAs: profile('admin'), events: [] }).backend });
+  expect(await screen.findByText('No active event.')).toBeVisible();
+  expect(screen.getByRole('form', { name: 'New account' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Create inactive event' })).toBeEnabled();
+  expect(screen.queryByLabelText('Induction name')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Panels' })).toBeNull();
+  expect(api.boardSnapshot).not.toHaveBeenCalled();
+  expect(api.getDisplayKey).not.toHaveBeenCalled();
+});
+
 it('lists events, validates a new name and offers Yes or No and blocks activation while candidates wait', async () => {
   // jsdom does not implement native modal opening; Playwright exercises it in a browser.
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {

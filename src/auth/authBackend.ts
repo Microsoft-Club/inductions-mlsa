@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { usernameToEmail } from '../../supabase/functions/_shared/accounts.ts';
 import { NETWORK_ERROR } from '../lib/api.ts';
-import type { Profile } from '../lib/types.ts';
+import type { Profile, SignedInProfile, AssignedEvent } from '../lib/types.ts';
 
 /** What the auth layer needs from Supabase Auth; tests pass a fake. */
 export interface AuthBackend {
@@ -12,7 +12,7 @@ export interface AuthBackend {
   signIn(username: string, password: string): Promise<string | null>;
   signOut(): Promise<void>;
   /** null when the profile is missing or not readable (a disabled account can't read profiles). */
-  loadProfile(userId: string): Promise<Profile | null>;
+  loadProfile(userId: string): Promise<SignedInProfile | null>;
 }
 
 export function loginErrorMessage(error: { message?: string; code?: string; status?: number }): string {
@@ -55,7 +55,10 @@ export function supabaseAuthBackend(client: SupabaseClient): AuthBackend {
         .eq('id', userId)
         .maybeSingle();
       if (error) throw new Error(error.message);
-      return (data as Profile | null) ?? null;
+      if (!data) return null;
+      const assignments = await client.rpc('my_events');
+      if (assignments.error) throw new Error(assignments.error.message);
+      return { ...(data as Profile), events: assignments.data as AssignedEvent[] };
     },
   };
 }

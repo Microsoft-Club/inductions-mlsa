@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { validateCommand } from '../../supabase/functions/admin-users/validate.ts';
-import { isProtectedAccount, ROLES, type Role } from '../../supabase/functions/_shared/accounts.ts';
-import { ROLE_LABELS } from '../app/homePath.ts';
+import { isProtectedAccount } from '../../supabase/functions/_shared/accounts.ts';
 import { ActionButton, buttonClasses } from '../components/ActionButton.tsx';
 import { ActionProvider, useRunAction } from '../components/ActionProvider.tsx';
 import { useToast } from '../components/Toasts.tsx';
@@ -32,6 +31,7 @@ export function AccountsSection({ me }: { me: Profile }) {
   return (
     <section aria-labelledby="accounts-title" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
       <h2 id="accounts-title" className="font-semibold">Accounts</h2>
+      <p className="text-sm text-slate-600">Admin accounts can manage every event. For other accounts, choose each event and role under Events → Manage access.</p>
       <ActionProvider onSettled={load}>
         <CreateAccountForm />
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -44,7 +44,7 @@ export function AccountsSection({ me }: { me: Profile }) {
                 <tr>
                   <th className="py-2 pr-3">Name</th>
                   <th className="py-2 pr-3">Username</th>
-                  <th className="py-2 pr-3">Role</th>
+                  <th className="py-2 pr-3">Account type</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2">
                     <span className="sr-only">Actions</span>
@@ -70,7 +70,7 @@ function AccountRow({ account, isMe }: { account: Account; isMe: boolean }) {
   const toast = useToast();
   const [editing, setEditing] = useState<'password' | 'role' | null>(null);
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>(account.role);
+  const [clubAdmin, setClubAdmin] = useState(account.role === 'admin');
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const name = account.display_name;
@@ -109,14 +109,15 @@ function AccountRow({ account, isMe }: { account: Account; isMe: boolean }) {
 
   function saveRole(event: FormEvent) {
     event.preventDefault();
-    void send({ action: 'set_role', userId: account.id, role }, `${name}'s role is now ${ROLE_LABELS[role]}`);
+    void send({ action: 'set_role', userId: account.id, role: clubAdmin ? 'admin' : 'panelist' },
+      `${name}'s account type is now ${clubAdmin ? 'Club admin' : 'Staff'}`);
   }
 
   return (
     <tr className={account.is_active ? '' : 'text-slate-500'}>
       <td className="py-2 pr-3 font-medium">{name}</td>
       <td className="py-2 pr-3 font-mono text-xs">{account.username}</td>
-      <td className="py-2 pr-3">{ROLE_LABELS[account.role]}</td>
+      <td className="py-2 pr-3">{account.role === 'admin' ? 'Club admin' : 'Staff'}</td>
       <td className="py-2 pr-3">{account.is_active ? 'Active' : 'Disabled'}</td>
       <td className="py-2">
         {editing === 'password' ? (
@@ -142,19 +143,16 @@ function AccountRow({ account, isMe }: { account: Account; isMe: boolean }) {
         ) : editing === 'role' ? (
           <form noValidate className="flex flex-wrap items-center gap-2" onSubmit={saveRole}>
             <select
-              aria-label={`New role for ${name}`}
-              value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
+              aria-label={`Account type for ${name}`}
+              value={clubAdmin ? 'admin' : 'staff'}
+              onChange={(e) => setClubAdmin(e.target.value === 'admin')}
               className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm"
               autoFocus
             >
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
+              <option value="staff">Staff</option>
+              <option value="admin">Club admin</option>
             </select>
-            <button type="submit" className={buttonClasses('primary')} disabled={saving || role === account.role}>
+            <button type="submit" className={buttonClasses('primary')} disabled={saving || clubAdmin === (account.role === 'admin')}>
               Save
             </button>
             <button type="button" className={buttonClasses('ghost')} onClick={close}>
@@ -176,13 +174,13 @@ function AccountRow({ account, isMe }: { account: Account; isMe: boolean }) {
                 <button
                   type="button"
                   className={buttonClasses('secondary')}
-                  aria-label={`Change role for ${name}`}
+                  aria-label={`Change account type for ${name}`}
                   onClick={() => {
-                    setRole(account.role);
+                    setClubAdmin(account.role === 'admin');
                     setEditing('role');
                   }}
                 >
-                  Change role
+                  Change account type
                 </button>
                 {account.is_active ? (
                   <ActionButton
@@ -225,7 +223,7 @@ function CreateAccountForm() {
   const toast = useToast();
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [role, setRole] = useState<Role>('panelist');
+  const [clubAdmin, setClubAdmin] = useState(false);
   const [password, setPassword] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -233,7 +231,8 @@ function CreateAccountForm() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     // The same checks the edge function makes, so mistakes show up before anything is sent.
-    const parsed = validateCommand({ action: 'create', username, displayName, role, password });
+    // The existing account API accepts a profile role. Staff permissions come from event assignments.
+    const parsed = validateCommand({ action: 'create', username, displayName, role: clubAdmin ? 'admin' : 'panelist', password });
     if (!parsed.ok) {
       setProblem(parsed.error);
       return;
@@ -250,6 +249,7 @@ function CreateAccountForm() {
       setUsername('');
       setDisplayName('');
       setPassword('');
+      setClubAdmin(false);
     }
   }
 
@@ -265,13 +265,10 @@ function CreateAccountForm() {
         <input className={inputClasses} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
       </label>
       <label className="text-sm font-medium">
-        Role
-        <select className={inputClasses} value={role} onChange={(e) => setRole(e.target.value as Role)}>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABELS[r]}
-            </option>
-          ))}
+        Account type
+        <select className={inputClasses} value={clubAdmin ? 'admin' : 'staff'} onChange={(e) => setClubAdmin(e.target.value === 'admin')}>
+          <option value="staff">Staff</option>
+          <option value="admin">Club admin</option>
         </select>
       </label>
       <div className="text-sm font-medium">

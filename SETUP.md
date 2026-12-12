@@ -89,9 +89,9 @@ Open http://localhost:5173.
 
 ## 7. Sign in and try it
 
-Every seeded account uses the password **`induction-dev`**.
+Every seeded account uses the password **`induction-dev`**. Sign in, then choose **Open workspace** in **My Events**. For an inactive assignment, choose **View results**.
 
-| Username | Role | Lands on | What to try |
+| Username | Role | Active workspace | What to try |
 | --- | --- | --- | --- |
 | `admin` | Admin | `/admin` | Accounts, panels, settings, the projector link; `/results` for decisions, CSV exports and publishing. Admins can open every screen. |
 | `queue` | Queue manager | `/queue` | Check candidates in, line them up, send them into a panel, end or undo. **Import CSV** accepts `fixtures/form-export-fake.csv`. |

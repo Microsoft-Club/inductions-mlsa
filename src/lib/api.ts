@@ -5,6 +5,8 @@ import { broadcastSubscriber, type Subscribe } from './realtime.ts';
 import type {
   Account,
   Event,
+  ArchiveSummary,
+  StaffRole,
   BoardSnapshot,
   Candidate,
   CandidateRecord,
@@ -112,8 +114,13 @@ export interface Api {
   subscribeInterview(interviewId: string): Subscribe;
 
   // Admins
+  staffArchiveSummary(id: string): Promise<ArchiveSummary>;
+  listAssignments(id: string): Promise<Array<{ profile_id: string; role: StaffRole }>>;
+  setEventAccess(eventId: string, profileId: string, role: StaffRole | null): Promise<void>;
+  archivedEventResults(id: string): Promise<{ event: InductionSettings; rows: ResultRow[]; criteria: Criterion[] }>;
   listEvents(): Promise<Event[]>;
   createEvent(name: string, minutes: number): Promise<string>;
+  deactivateEvent(id: string): Promise<void>;
   activateEvent(id: string): Promise<void>;
   listAccounts(): Promise<Account[]>;
   /** Create, reset a password, disable or enable, through the admin-users edge function. */
@@ -312,9 +319,14 @@ export function createApi(
       }),
     subscribeInterview: (interviewId) => broadcastSubscriber(client, `interview:${interviewId}`, true),
 
+    staffArchiveSummary: id => rpc('staff_archive_summary', { p_event_id: id }),
+    listAssignments: id => send(signal => client.from('event_memberships').select('profile_id,role').eq('event_id', id).abortSignal(signal)),
+    setEventAccess: (eventId, profileId, role) => rpc('set_event_access', { p_event_id: eventId, p_profile_id: profileId, p_role: role }),
+    archivedEventResults: id => rpc('archived_event_results', { p_event_id: id }),
     listEvents: () => send<Event[]>(signal => client.from('inductions')
       .select('id,name,is_active,created_at,results_published').order('created_at', { ascending: false }).abortSignal(signal)),
     createEvent: (name, minutes) => rpc<string>('admin_create_event', { p_name: name, p_target_interview_minutes: minutes }),
+    deactivateEvent: id => rpc<void>('admin_deactivate_event', { p_event_id: id }),
     activateEvent: id => rpc<void>('admin_activate_event', { p_event_id: id }),
     listAccounts: () =>
       send<Account[]>((signal) =>

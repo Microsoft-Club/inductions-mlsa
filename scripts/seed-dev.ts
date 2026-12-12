@@ -50,6 +50,10 @@ const service = createClient(env.url, env.serviceKey, { auth: { persistSession: 
 for (const account of ACCOUNTS) {
   const result = await createAccount(service, { ...account, password: PASSWORD });
   if (!result.ok && result.error !== 'Username already taken') throw new Error(result.error);
+  if (result.ok && account.role !== 'admin') {
+    const { data: event } = await service.from('inductions').select('id').eq('is_active', true).single().throwOnError();
+    await service.from('event_memberships').insert({ event_id: event.id, profile_id: result.userId, role: account.role }).throwOnError();
+  }
   console.log(`${result.ok ? 'created' : 'exists '}  ${account.username} (${account.role})`);
 }
 

@@ -267,3 +267,18 @@ describe('a candidate record', () => {
     expect(mariam).not.toBe(first);
   });
 });
+
+it('opens historical results read-only without loading the live report', async () => {
+  const view = await openResults('/events/older/results', {
+    archivedEventResults: vi.fn(async () => ({
+      event: { id: 'older', name: 'Spring archive', target_interview_minutes: 20, results_published: false },
+      rows, criteria: [],
+    })),
+  });
+  expect(await screen.findByRole('heading', { name: /Spring archive/ })).toBeVisible();
+  expect(screen.getByText('Sara Ahmed')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Publish results' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Queue' })).toBeNull();
+  expect(screen.queryByRole('combobox', { name: /Decision for/ })).toBeNull();
+  expect(view.api.resultsTable).not.toHaveBeenCalled();
+});
