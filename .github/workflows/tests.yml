@@ -1,0 +1,78 @@
+# Runs every test on each pull request, into dev or main. Nothing here touches production: the
+# database is a fresh local Supabase stack inside the job, and no repository secrets are used.
+# The commands are the ones in SETUP.md section 8, so a failure here can be repeated on a laptop.
+#
+# The three job names are what branch protection lists as required checks. Renaming one means
+# updating the rule too, or pull requests will wait forever for a check that never reports.
+name: Tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request stops the run for the older commit.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Types, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build
+
+  database:
+    name: Database and API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Before db:start, which also starts the edge functions and reads their secret from this file.
+      - run: cp supabase/functions/.env.example supabase/functions/.env
+      - run: npm run db:start
+      - run: npm run db:test
+      - run: npm run test:integration
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: cp supabase/functions/.env.example supabase/functions/.env
+      - run: npm run db:start
+      - run: npm run seed:dev
+      - run: npm run web:env
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      # Open a trace with: npx playwright show-trace <trace.zip>
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
