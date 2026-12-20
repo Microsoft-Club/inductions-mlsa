@@ -40,8 +40,6 @@ export type Answers = Record<string, string | string[]>;
 // ---------------------------------------------------------------------------------------------------
 // PROVISIONAL. Issue #44 and docs/v2-plan.md leave the values below open. They are working defaults
 // until the lead confirms them; change them here only, and the database checks must match.
-//   - GIKI_EMAIL_DOMAIN is spelled as in docs/v2-plan.md ("u2023123@gik.edu.pk"). Confirm the real
-//     student email domain before /apply goes live, or every real address could be refused.
 //   - Phone accepts 03XXXXXXXXX, +923XXXXXXXXX and 923XXXXXXXXX (spaces and dashes ignored) and keeps
 //     the 03XXXXXXXXX form, like the phone numbers candidates have today.
 //   - Department is free text (short_text), not a dropdown of departments.
@@ -50,7 +48,8 @@ export type Answers = Record<string, string | string[]>;
 //     Issue #44's field model doesn't have.
 // ---------------------------------------------------------------------------------------------------
 
-export const GIKI_EMAIL_DOMAIN = 'gik.edu.pk';
+/** The student email domain, as in docs/v2-plan.md. */
+export const GIKI_EMAIL_DOMAIN = 'giki.edu.pk';
 
 export const FORM_LIMITS = {
   fields: 100,

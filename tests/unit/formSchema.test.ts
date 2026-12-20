@@ -11,7 +11,8 @@ import {
   type FormDefinition,
 } from '../../supabase/functions/_shared/formSchema.ts';
 
-const EMAIL = `u2023123@${GIKI_EMAIL_DOMAIN}`;
+// Spelled out rather than built from GIKI_EMAIL_DOMAIN, so a typo in the constant fails the tests.
+const EMAIL = 'u2023123@giki.edu.pk';
 
 const custom: Field[] = [
   { id: 'why', type: 'paragraph', title: 'Why Microsoft Club?', description: '', required: true },
@@ -300,6 +301,7 @@ describe('normalizeGikiEmail', () => {
     `x2023123@${GIKI_EMAIL_DOMAIN}`,
     `u2023123@${GIKI_EMAIL_DOMAIN}.evil.com`,
     `ayesha.u2023123@${GIKI_EMAIL_DOMAIN}`,
+    'u2023123@gik.edu.pk', // the V2 plan's earlier misspelling
     'u2023123@gmail.com',
     'u2023123',
     '',
